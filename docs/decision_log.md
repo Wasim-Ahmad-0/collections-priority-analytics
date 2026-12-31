@@ -1,0 +1,46 @@
+# Decision Log
+
+Every data cleaning, modeling, and policy choice is recorded here with the options considered and the reason for the final pick.
+
+---
+
+## 1. Missing and Zero Monthly Income (`monthly_income`)
+* **Audit finding:** 29,731 rows (19.82%) have `NULL` income; 1,634 rows have `0` income.
+* **Options:**
+  1. Drop the ~20% of rows with missing income.
+  2. Fill with the global median inside SQL.
+  3. Keep `monthly_income` nullable in SQL, add `is_income_missing` and `is_income_zero` flags, and impute median only on the training split in Python.
+* **Decision:** Option 3. Dropping 20% of borrowers would bias the portfolio, and filling a global median in SQL would leak test-set information into the model.
+
+## 2. Broken Debt Ratio (`debt_ratio`)
+* **Audit finding:** For borrowers with `monthly_income > 0` (118,635 rows), median `debt_ratio` is `0.29` and p99 is `2.99`. When income is `NULL` or `0`, median `debt_ratio` jumps to `1,159.00` and `930.00` (max `329,664.00`)—showing the field holds raw monthly debt dollars rather than a ratio.
+* **Options:**
+  1. Leave `debt_ratio` as-is and cap everything at p99.
+  2. Set `debt_ratio_clean` to `NULL` whenever income is `NULL` or `0`, add an `is_debt_ratio_invalid` flag, and cap valid ratios at `3.0` (just above p99 of `2.99`).
+* **Decision:** Option 2. Mixing dollar amounts and percentages in the same column breaks both cohort averages and logistic regression coefficients.
+
+## 3. Placeholder Codes 96 and 98 in Late-Payment Counts
+* **Audit finding:** 269 borrowers have `96` or `98` in `times_30_59_days_late`, `times_60_89_days_late`, or `times_90_days_late`. Their 2-year default rate is **54.65%** (147 defaults) vs. **6.60%** for normal borrowers.
+* **Options:**
+  1. Drop the 269 rows as bad data.
+  2. Leave `96` and `98` as raw integers.
+  3. Create a binary flag `has_late_placeholder_code = 1` and zero out the placeholder counts in the numeric columns.
+* **Decision:** Option 3. Preserves the strong 54.65% default signal in its own group without distorting linear model weights.
+
+## 4. Revolving Utilization Outliers (`revolving_utilization`)
+* **Audit finding:** p99 is `1.0930`, while 3,321 rows exceed `1.0` (100%), 371 exceed `2.0` (200%), and max is `50,708.00`.
+* **Options:**
+  1. Cap at `1.0` (100%).
+  2. Cap at `2.0` (200%) and add an `is_util_capped` flag.
+* **Decision:** Option 2. Borrowers genuinely go over 100% credit limit due to fees and interest; capping at `2.0` keeps that over-limit risk signal while trimming the 371 extreme data errors.
+
+## 5. Age Anomalies (`age`)
+* **Audit finding:** Min age is `0` (1 row under 18); max age is `109` (13 rows over 100).
+* **Options:**
+  1. Drop `age < 18` and `age > 100`.
+  2. Drop only `age < 18` (1 row).
+* **Decision:** Option 2. `age = 0` is an obvious data-entry error; ages 101–109 (13 rows) are rare but possible, so they are kept.
+
+## 6. Missing Dependents (`dependents`)
+* **Audit finding:** 3,924 rows (2.62%) are `NULL`.
+* **Decision:** Fill with `0` (`dependents_clean`) and add `is_dependents_missing` so the model can still test whether non-reporting carries risk.
