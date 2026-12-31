@@ -44,3 +44,16 @@ Every data cleaning, modeling, and policy choice is recorded here with the optio
 ## 6. Missing Dependents (`dependents`)
 * **Audit finding:** 3,924 rows (2.62%) are `NULL`.
 * **Decision:** Fill with `0` (`dependents_clean`) and add `is_dependents_missing` so the model can still test whether non-reporting carries risk.
+
+## 7. Model Choice & Probability Calibration (Phase 4)
+* **Options:**
+  1. Black-box tree ensemble (XGBoost / Random Forest).
+  2. Explainable Logistic Regression with median imputation inside the training split and 5-fold isotonic calibration.
+* **Decision:** Option 2. Collections teams need plain-English reason codes per borrower and honest probabilities. On 30,000 unseen test borrowers, Isotonic-Calibrated Logistic Regression (with age) achieved **0.8575 ROC-AUC**, **0.3799 PR-AUC**, and **0.04970 Brier score** (improving on raw logistic's `0.05051`), with Decile 10 predicted risk (`35.53%`) closely matching actual defaults (`35.93%`).
+* **Age sensitivity check:** Training without `age` achieved **0.8540 ROC-AUC** (a `0.0035` drop), which we will evaluate alongside age-group fairness in Phase 5.
+
+## 8. Capacity-Based Risk Tiers (Phase 4)
+* **Options:**
+  1. Fixed probability cut-offs (e.g., `0.25` and `0.60`).
+  2. Capacity-based ranking tiers (Top 5% Priority Call, Next 10% Proactive Outreach, Remaining 85% Standard Monitor).
+* **Decision:** Option 2. With a `6.68%` base default rate, fixed cut-offs are arbitrary and ignore how many calls agents can actually make.
