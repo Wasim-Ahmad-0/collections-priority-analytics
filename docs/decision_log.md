@@ -57,3 +57,11 @@ Every data cleaning, modeling, and policy choice is recorded here with the optio
   1. Fixed probability cut-offs (e.g., `0.25` and `0.60`).
   2. Capacity-based ranking tiers (Top 5% Priority Call, Next 10% Proactive Outreach, Remaining 85% Standard Monitor).
 * **Decision:** Option 2. With a `6.68%` base default rate, fixed cut-offs are arbitrary and ignore how many calls agents can actually make.
+
+## 9. Model Evaluation & Dropping Age for Fairness (Phase 5)
+* **100-Calls Test (30,000 unseen borrowers):**
+  * At **100 calls**, the simple "most late payments first" rule nearly tied the model (**67** vs. **68** defaulters reached; random baseline = **6.7**).
+  * At **500 calls**, Model B (Without Age) reached **304** defaulters (**60.80/100**) vs. **281** (**56.20/100**) for the simple rule and **300** for Model A (With Age).
+  * At **1,500 calls (Top 5% capacity)**, Model A reached **712** (**47.47/100**) and Model B reached **703** (**46.87/100**) vs. **650** (**43.33/100**) for the simple rule.
+* **Fairness Check:** Including `age` increased the false positive rate on 18–29 borrowers from **5.33% to 6.15%** and on 30–39 borrowers from **4.41% to 5.22%**.
+* **Decision:** Use **Model B (Without Age)** for the collections priority queue. It reduces age-group false-positive disparity while outperforming Model A at 500 calls and losing only 9 defaulters at 1,500 calls.
