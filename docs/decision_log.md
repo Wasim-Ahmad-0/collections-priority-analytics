@@ -65,3 +65,11 @@ Every data cleaning, modeling, and policy choice is recorded here with the optio
   * At **1,500 calls (Top 5% capacity)**, Model A reached **712** (**47.47/100**) and Model B reached **703** (**46.87/100**) vs. **650** (**43.33/100**) for the simple rule.
 * **Fairness Check:** Including `age` increased the false positive rate on 18–29 borrowers from **5.33% to 6.15%** and on 30–39 borrowers from **4.41% to 5.22%**.
 * **Decision:** Use **Model B (Without Age)** for the collections priority queue. It reduces age-group false-positive disparity while outperforming Model A at 500 calls and losing only 9 defaulters at 1,500 calls.
+
+## 10. Compliance Guardrails & Human Review Queue (Phase 6)
+* **Synthetic CRM Layer:** Because *Give Me Some Credit* has no contact or CRM fields, we generated reproducible synthetic contact profiles (`seed=42`, flagged `is_synthetic_profile=1`) for the 30,000 unseen test borrowers.
+* **Compliance Replay (Top 15% = 4,500 accounts ranked by Model B without age):**
+  * **RBI Contact Hours (effective Jan 1, 2027):** Blocked **603** off-hour messages outside 8 AM–7 PM; allowed **113** off-hour messages where borrower consent was recorded.
+  * **Internal Weekly Contact Cap (max 3/week):** Blocked **326** accounts. *Note: This is an internal policy choice, not an RBI rule.*
+  * **Human Review Routing:** Routed **444** accounts before automated outreach—227 Tier 1 accounts with missing income, 158 active disputes, 50 bureau `96/98` placeholder codes, and 9 zero-utilization / 3+ 90d late anomalies.
+  * **Allowed:** **3,014** standard + **113** consent-exception = **3,127** accounts cleared for outreach.
