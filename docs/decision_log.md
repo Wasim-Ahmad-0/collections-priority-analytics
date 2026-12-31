@@ -73,3 +73,7 @@ Every data cleaning, modeling, and policy choice is recorded here with the optio
   * **Internal Weekly Contact Cap (max 3/week):** Blocked **326** accounts. *Note: This is an internal policy choice, not an RBI rule.*
   * **Human Review Routing:** Routed **444** accounts before automated outreach—227 Tier 1 accounts with missing income, 158 active disputes, 50 bureau `96/98` placeholder codes, and 9 zero-utilization / 3+ 90d late anomalies.
   * **Allowed:** **3,014** standard + **113** consent-exception = **3,127** accounts cleared for outreach.
+
+  ## 11. What-If Simulator & Gemini Drafts with Fallback (Phase 7)
+* **What-If Simulator (`sim_whatif_3month`):** Over 3 months at 500 calls/month (1,500 calls total), Model B (Without Age) reaches **703** real unseen defaulters vs. **650** for the simple late-payment rule and **100.2** for random calling. Stabilized counts are shown strictly as adjustable what-if estimates (e.g., Base Case 35% contact / 15% cure: **36.9** vs. **34.0** vs. **5.4**).
+* **Message Drafts (`outreach_message_drafts`):** Hand-written English and Hindi templates serve as the baseline and automatic fallback (`--no-api`). Gemini (`gemini-3.5-flash-lite`) only receives non-PII archetypes (tier, reason codes, channel, language) and every draft passes automated length, tone, and no-currency checks plus manual review.
